@@ -5,23 +5,68 @@ const name = 'eidetic-drive-test-v1.txt'
 let token = ''
 let expiry = 0
 let busy = false
-let client
+let createClient
 let timer
+
+const toggle = element('auto')
+const historyKey = 'drive-test:checks'
+const enabledKey = 'drive-test:enabled'
+let checks = []
+let pending
+let generation = 0
+let returningFromGoogle = false
+let persistent = false
+try {
+  toggle.checked = localStorage.getItem(enabledKey) === 'yes'
+  const saved = JSON.parse(localStorage.getItem(historyKey) || '[]')
+  if (Array.isArray(saved)) checks = saved.slice(0, 40)
+  persistent = true
+} catch { /* A private window may deny storage. */ }
+
+function logCheck(message) {
+  checks.unshift(new Date().toLocaleString() + ' · ' + message)
+  checks.length = Math.min(40, checks.length)
+  if (persistent) {
+    try { localStorage.setItem(historyKey, JSON.stringify(checks)) }
+    catch { persistent = false }
+  }
+  showChecks()
+  report(message)
+}
+
+function showChecks() {
+  const list = element('activity')
+  list.replaceChildren()
+  for (const text of checks) {
+    const item = document.createElement('li')
+    item.textContent = text
+    list.append(item)
+  }
+}
+
+function enable(value) {
+  toggle.checked = value
+  try { localStorage.setItem(enabledKey, value ? 'yes' : 'no') }
+  catch { persistent = false }
+  clearTimeout(pending)
+  render()
+}
 
 function render() {
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches
   element('environment').textContent = [location.origin, standalone ? 'Standalone' : 'Browser',
     navigator.onLine ? 'Online' : 'Offline'].join(' · ')
-  element('connect').disabled = busy || !client || !!token
+  element('connect').disabled = element('retry').disabled = busy || !createClient || !!token
+  toggle.disabled = busy || (!toggle.checked && !token)
+  element('expire').disabled = busy || !toggle.checked || !token
+  element('access').textContent = (token ? 'Access until ' + new Date(expiry).toLocaleTimeString() : 'No access') +
+    (persistent ? '' : ' · Storage unavailable. Changes may not persist.')
   element('read').disabled = element('write').disabled = busy || !token
   element('forget').disabled = busy || !token
 }
 
 function report(message) {
   element('status').textContent = message
-  const entry = document.createElement('li')
-  entry.textContent = new Date().toLocaleTimeString() + ' · ' + message
-  element('activity').prepend(entry)
   render()
 }
 
@@ -32,24 +77,77 @@ function forget(message) {
 }
 
 function checkExpiry() {
-  if (token && Date.now() >= expiry) forget('Access expired. Connect again.')
+  if (token && Date.now() >= expiry) {
+    forget('Access expired.')
+    schedule('Expiry')
+  }
   render()
 }
 
-function authorise(result) {
-  if (!result.access_token || !result.scope?.split(' ').includes(scope)) {
-    return report('Access unavailable. Check consent and try again.')
+function schedule(reason, delay = 350) {
+  clearTimeout(pending)
+  if (!toggle.checked || busy || document.hidden || !navigator.onLine) return
+  pending = setTimeout(() => {
+    if (!toggle.checked || busy || document.hidden || !navigator.onLine) return
+    if (token) verify(reason + ' · retained access')
+    else request(reason + ' · automatic', 'none')
+  }, delay)
+}
+
+async function verify(label) {
+  busy = true
+  report(label + ' · checking Drive…')
+  try {
+    const response = await drive('/drive/v3/files?spaces=appDataFolder&pageSize=1&fields=files(id)')
+    const { files } = await response.json()
+    logCheck(label + (Array.isArray(files) ? ' · Drive confirmed' : ' · Drive unavailable'))
+  } catch {
+    logCheck(label + (token ? ' · Drive unavailable' : ' · access lost, reconnect'))
+  } finally {
+    busy = false
+    render()
   }
-  token = result.access_token
-  expiry = Date.now() + result.expires_in * 1000
-  timer = setTimeout(checkExpiry, result.expires_in * 1000)
-  report('Connected until ' + new Date(expiry).toLocaleTimeString())
+}
+
+function request(label, prompt) {
+  if (busy || !createClient || token) return
+  clearTimeout(pending)
+  busy = true
+  const attempt = ++generation
+  returningFromGoogle = true
+  logCheck(label + ' · requesting access')
+  const timeout = setTimeout(() => finish('no response, try reconnecting'), 60000)
+  function finish(error, result) {
+    if (generation !== attempt) return
+    generation++
+    returningFromGoogle = document.hidden
+    clearTimeout(timeout)
+    busy = false
+    if (error || !result?.access_token || !result.scope?.split(' ').includes(scope) ||
+        !(Number(result.expires_in) > 0)) {
+      logCheck(label + ' · ' + (error || 'access unavailable, try reconnecting'))
+      return
+    }
+    token = result.access_token
+    expiry = Date.now() + Number(result.expires_in) * 1000
+    timer = setTimeout(checkExpiry, expiry - Date.now() + 50)
+    return verify(label)
+  }
+  try {
+    return createClient({
+      callback: result => finish(result.error === 'interaction_required' ? 'interaction required' : '', result),
+      error_callback: error => finish(error.type === 'popup_failed_to_open' ? 'popup blocked' : 'window closed or failed'),
+    }).requestAccessToken({ prompt })
+  } catch {
+    finish('request failed')
+  }
 }
 
 async function drive(path, options = {}) {
   checkExpiry()
   if (!token) throw Error()
   const response = await fetch(api + path, {
+    cache: 'no-store',
     ...options,
     headers: { ...options.headers, Authorization: 'Bearer ' + token },
     signal: AbortSignal.timeout(20000),
@@ -99,15 +197,36 @@ async function sample(write) {
   }
 }
 
-element('connect').onclick = () => {
-  report('Waiting for Google. Retry if the window closes without a result.')
-  client.requestAccessToken()
+element('connect').onclick = () => request('Connect', 'select_account')
+element('retry').onclick = () => request('Reconnect', '')
+element('forget').onclick = () => {
+  enable(false)
+  forget('Access forgotten. Google permission remains.')
 }
-element('forget').onclick = () => forget('Access forgotten. Google permission remains.')
+element('expire').onclick = () => {
+  forget('Access discarded. Checking in six seconds…')
+  schedule('Simulated expiry', 6000)
+}
+toggle.onchange = () => {
+  enable(toggle.checked)
+  if (toggle.checked) schedule('Enabled')
+}
+element('clear').onclick = () => {
+  checks = []
+  try { localStorage.removeItem(historyKey) } catch { persistent = false }
+  showChecks()
+  report(persistent ? 'History cleared.' : 'Cannot confirm removal from storage.')
+}
 element('read').onclick = () => sample(false)
 element('write').onclick = () => sample(true)
-for (const event of ['online', 'offline', 'pageshow']) addEventListener(event, checkExpiry)
-document.addEventListener('visibilitychange', checkExpiry)
+addEventListener('online', () => { checkExpiry(); schedule('Back online') })
+addEventListener('offline', () => { clearTimeout(pending); render() })
+document.addEventListener('visibilitychange', () => {
+  checkExpiry()
+  if (!document.hidden && !returningFromGoogle) schedule('Resume')
+  if (!document.hidden) returningFromGoogle = false
+})
+showChecks()
 render()
 
 try {
@@ -122,11 +241,11 @@ try {
       script.onerror = reject
       document.head.append(script)
     })
-    client = window.google.accounts.oauth2.initTokenClient({
-      client_id: id, scope, include_granted_scopes: false, callback: authorise,
-      error_callback: () => report('Google window closed or blocked. Try connecting again.'),
+    createClient = callbacks => window.google.accounts.oauth2.initTokenClient({
+      client_id: id, scope, include_granted_scopes: false, ...callbacks,
     })
-    report('Ready to connect.')
+    logCheck('Launch · ready')
+    schedule('Launch')
   }
 } catch {
   report('Could not initialise. Check the network and configuration, then reload.')

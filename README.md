@@ -23,3 +23,29 @@ Follow the [manual OAuth setup](terraform/oauth.md) to configure and verify Goog
 Publish main from /docs through Settings → Pages → Deploy from a branch.
 Open https://gravitas-tauri.github.io/eidetic-pedantry-drive-prototype/ in Safari and follow the [experiment](LOCAL.md#experiment).
 The [local server](LOCAL.md) is optional. It reads CLIENT_ID independently of the published configuration.
+
+## Continuity experiment
+
+The iPhone Home Screen baseline passed interactive connection, write and verification,
+latest sample read and forgetting access. Repeat on iPad separately.
+
+1. Connect and enable **Test continuity**. This opts the installed app into automatic
+   checks across launches. Verify a successful Drive check before continuing.
+2. Switch apps and return. Then go offline and online with the app open.
+   A successful retained check means Drive accepted existing access.
+3. Choose **Simulate expiry**. This discards only in-memory access. A delayed
+   request tests recovery outside the tap. Also leave the app open past actual expiry.
+4. Terminate and reopen online, then repeat the next day. Look for a new launch
+   in the activity log. A suspended app may resume without a new launch.
+5. Without access, try Google once with prompt=none per trigger. Record blocked
+   windows, unsuccessful callbacks and timeouts. Use **Reconnect** for a user-
+   initiated attempt with the default account, or **Connect Google Drive** to choose.
+   Confirm each result with a fresh Drive request. No automatic writes.
+6. Record the OS version and whether you saw no window, a flashing window,
+   account selection, sign-in or consent. A successful automatic request alone
+   cannot establish what appeared on screen. Google may require a user gesture.
+7. Forgetting access stops automatic checks. Google permission remains.
+   Clear the local check history after testing. It holds only timings and outcomes.
+
+Offline cold starts are outside this experiment. The page and Google library need
+a network connection to load. Use one window and one test account per run.

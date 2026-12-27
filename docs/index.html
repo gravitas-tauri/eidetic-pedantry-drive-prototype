@@ -16,9 +16,16 @@ button:disabled{background:#dde6e3;color:#52635e}output{display:block;background
 <p>Use a test account. Each write creates a hidden sample with a random ID. Only the Drive app data folder is requested.</p>
 <output id="status">Checking configuration…</output>
 <button id="connect" disabled>Connect Google Drive</button>
+<button id="retry" disabled>Reconnect</button>
 <button id="write" disabled>Write and verify sample</button>
 <button id="read" disabled>Read latest sample</button>
 <button id="forget" disabled>Forget access on this page</button>
+<h2>Continuity</h2>
+<p>Automatic checks may open a Google window. Only check times and outcomes are saved on this device.</p>
+<label><input type="checkbox" id="auto" disabled> Test continuity across launches</label>
+<p id="access"></p>
+<button id="expire" disabled>Simulate expiry</button>
+<button id="clear">Clear check history</button>
 <h2>Activity</h2>
 <ol id="activity"></ol>
 </main>

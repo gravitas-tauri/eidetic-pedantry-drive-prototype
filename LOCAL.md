@@ -33,7 +33,7 @@ CLIENT_ID='your-id.apps.googleusercontent.com' node server.mjs
 
 - In Safari connect and write. Record the verified random ID. Launch standalone, connect to the same account and read the latest sample. Compare IDs. Repeat in reverse and on iPad.
 - Record OS version, launch mode, whether the popup returns, consent prompts and outcomes. Cancel and retry. Switch apps and come back. Try reading offline and again online.
-- Leave open until expiry, then try reconnecting. Terminate and reopen separately. Access lives in page memory only. Forget clears that memory without revoking consent. This tests interactive reconnection only. It cannot establish unattended renewal or offline launch.
+- Leave open until expiry, then try reconnecting. Terminate and reopen separately. Access lives in page memory only. Forget clears that memory without revoking consent. See the [continuity experiment](README.md#continuity-experiment) for automatic checks.
 - Each write leaves a new tiny hidden text file. Use only a disposable project. Remove its hidden data through Drive settings under Manage apps where available and revoke its Google account connection after testing.
 - Run `node --test smoke.mjs` for a simulated round trip. It uses fake browser and Drive responses. Real device verification is separate.
 
