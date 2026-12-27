@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Drive connection test</title>
+<style>
+body{font:1.1rem/1.5 system-ui;color:#163b38;background:#f2f6f4;max-width:32rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+h1{font-size:1.6rem}button{font:inherit;background:#164e49;color:white;padding:.7rem;border:0;border-radius:.6rem;width:100%;margin:.25rem 0}
+button:disabled{background:#dde6e3;color:#52635e}output{display:block;background:white;padding:1rem;border-radius:.6rem}ol{padding-left:1.6rem;font-size:.95rem}
+</style>
+<main>
+<h1>Drive connection test</h1>
+<p id="environment"></p>
+<p>Use a test account. Each write creates a hidden sample with a random ID. Only the Drive app data folder is requested.</p>
+<output id="status">Checking configuration…</output>
+<button id="connect" disabled>Connect Google Drive</button>
+<button id="write" disabled>Write and verify sample</button>
+<button id="read" disabled>Read latest sample</button>
+<button id="forget" disabled>Forget access on this page</button>
+<h2>Activity</h2>
+<ol id="activity"></ol>
+</main>
+<script type="module" src="./app.js"></script>
+</html>
