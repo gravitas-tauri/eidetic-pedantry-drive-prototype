@@ -16,10 +16,7 @@ terraform -chdir=terraform apply prototype.tfplan
 Review the plan before applying. For an organization, also pass `-var='org_id=123456789'` with its actual ID at plan time.
 Keep local state and plans private. The project has deletion protection. No billing account is attached.
 
-The pinned Google provider lacks a Google Auth Platform web client resource.
-In the new project, set the external audience to Testing, configure branding and contact details, add test accounts and request only `https://www.googleapis.com/auth/drive.appdata`.
-Create a Web application client with JavaScript origin `https://gravitas-tauri.github.io`. This origin is shared across the organization's Pages sites. Use only synthetic data.
-Put only the public client ID in docs/config.json as a quoted JSON string. Never publish a secret.
+Follow the [manual OAuth setup](terraform/oauth.md) to configure and verify Google Drive access.
 
 ## GitHub Pages
 

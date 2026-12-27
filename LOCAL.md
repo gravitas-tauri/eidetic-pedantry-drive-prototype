@@ -5,9 +5,8 @@ Use a dedicated test origin, Google Cloud project and test account. The prototyp
 
 ## Mac
 
-1. Use the [Terraform project](README.md#google-cloud). Configure Google Auth Platform branding and External audience in Testing. Add the test account and request only `https://www.googleapis.com/auth/drive.appdata`.
-2. Create a Web application OAuth client. Register `http://localhost:8787` under authorised JavaScript origins. No redirect URI or client secret is needed for this popup test.
-3. Run the command below with the public ID and open http://localhost:8787. Without CLIENT_ID the server provides a layout and configuration check only. Stop with Control-C before restarting.
+1. Follow the [project setup](README.md#google-cloud) and [manual OAuth setup](terraform/oauth.md).
+2. Run the command below with the public ID and open http://localhost:8787. Without CLIENT_ID the server provides a layout and configuration check only. Stop with Control-C before restarting.
 
 ```sh
 CLIENT_ID='your-id.apps.googleusercontent.com' node server.mjs
