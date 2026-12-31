@@ -10,6 +10,7 @@ if (origin.origin !== ORIGIN || (!secure && origin.hostname !== 'localhost')) {
 }
 const files = new Map([
   ['/', ['text/html', 'index.html']],
+  ['/concurrency.js', ['text/javascript', 'concurrency.js']],
   ['/app.js', ['text/javascript', 'app.js']],
   ['/manifest.webmanifest', ['application/manifest+json', 'manifest.webmanifest']],
 ])

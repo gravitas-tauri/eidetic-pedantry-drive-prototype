@@ -49,3 +49,21 @@ latest sample read and forgetting access. Repeat on iPad separately.
 
 Offline cold starts are outside this experiment. The page and Google library need
 a network connection to load. Use one window and one test account per run.
+
+## Concurrent writes
+
+Open the prototype on its registered HTTPS origin or [localhost](LOCAL.md).
+Use a disposable test account. Turn off continuity, connect and select **Run concurrent writes** once.
+Keep the page foregrounded. Copy the run log before reloading and record OS, browser and launch mode.
+The log contains timing, synthetic history labels, HTTP outcomes and run-local aliases.
+The experiment leaves up to 19 small hidden JSON files per run. It never updates an existing sample.
+
+One page issues independent reads and uploads. The control demonstrates a lost update.
+Two first-creation trials run before the validator probe so browser restrictions cannot hide their results.
+If Drive ignores a deliberately wrong If-Match header or no strong media ETag is visible,
+the page skips dependent cases. Otherwise it tests stale writes in both orders,
+ten overlapping pairs, merge retries and recovery from a simulated lost acknowledgement.
+A network error is inconclusive. Inspect the browser console for CORS failures.
+No second device or timed taps are needed.
+
+Run the offline simulations with `node --test smoke.mjs concurrency.test.mjs`.

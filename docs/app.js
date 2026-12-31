@@ -1,3 +1,4 @@
+import { runConcurrency } from './concurrency.js'
 const element = id => document.getElementById(id)
 const scope = 'https://www.googleapis.com/auth/drive.appdata'
 const api = 'https://www.googleapis.com'
@@ -62,6 +63,7 @@ function render() {
   element('access').textContent = (token ? 'Access until ' + new Date(expiry).toLocaleTimeString() : 'No access') +
     (persistent ? '' : ' · Storage unavailable. Changes may not persist.')
   element('read').disabled = element('write').disabled = busy || !token
+  element('race').disabled = busy || !token || !navigator.onLine || toggle.checked
   element('forget').disabled = busy || !token
 }
 
@@ -143,7 +145,7 @@ function request(label, prompt) {
   }
 }
 
-async function drive(path, options = {}) {
+async function rawDrive(path, options = {}) {
   checkExpiry()
   if (!token) throw Error()
   const response = await fetch(api + path, {
@@ -153,6 +155,11 @@ async function drive(path, options = {}) {
     signal: AbortSignal.timeout(20000),
   })
   if (response.status === 401) forget('Access rejected. Connect again.')
+  return response
+}
+
+async function drive(path, options) {
+  const response = await rawDrive(path, options)
   if (!response.ok) throw Error(String(response.status))
   return response
 }
@@ -197,6 +204,33 @@ async function sample(write) {
   }
 }
 
+element('race').onclick = async () => {
+  if (busy || toggle.checked || !token) return
+  busy = true
+  const output = element('results')
+  const summary = element('summary')
+  output.value = element('environment').textContent + '\n'
+  const log = line => { output.value += line + '\n' }
+  summary.textContent = 'Running synthetic writes…'
+  summary.focus()
+  render()
+  try {
+    summary.textContent = await runConcurrency(rawDrive, line => {
+      log(line)
+      if (/^[1-7][.–]/.test(line)) summary.textContent = 'Running ' + line
+    })
+  } catch (error) {
+    const reason = !token ? 'Reconnect and run again.' :
+      error instanceof TypeError ? 'Network or browser restriction. Check CORS in DevTools.' :
+      error.name === 'TimeoutError' ? 'Timed out. A write may have succeeded.' :
+      error instanceof SyntaxError ? 'Unexpected Drive response.' : error.message
+    summary.textContent = 'Stopped. ' + reason
+  } finally {
+    log(summary.textContent)
+    busy = false
+    render()
+  }
+}
 element('connect').onclick = () => request('Connect', 'select_account')
 element('retry').onclick = () => request('Reconnect', '')
 element('forget').onclick = () => {

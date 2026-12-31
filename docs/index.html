@@ -26,6 +26,12 @@ button:disabled{background:#dde6e3;color:#52635e}output{display:block;background
 <p id="access"></p>
 <button id="expire" disabled>Simulate expiry</button>
 <button id="clear">Clear check history</button>
+<h2>Concurrent writes</h2>
+<p>Connect a test account and turn off continuity. Each run leaves up to 19 small hidden test files. Keep this page open. Existing samples are untouched.</p>
+<button id="race" disabled>Run concurrent writes</button>
+<output id="summary" tabindex="-1">Ready after connection with continuity off.</output>
+<label for="results">Run log · copy before leaving this page</label>
+<textarea id="results" readonly rows="9" style="box-sizing:border-box;width:100%;font-size:1rem"></textarea>
 <h2>Activity</h2>
 <ol id="activity"></ol>
 </main>
